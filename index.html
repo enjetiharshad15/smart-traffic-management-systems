@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Traffic Signal Simulator (With Vehicles)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      text-align: center;
+    }
+    #junction {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      margin: 20px auto;
+      background: #cfcfcf;
+    }
+    .road { position: absolute; background: #555; }
+    #north { top: 0; left: 170px; width: 60px; height: 160px; }
+    #south { bottom: 0; left: 170px; width: 60px; height: 160px; }
+    #east  { right: 0; top: 170px; width: 160px; height: 60px; }
+    #west  { left: 0; top: 170px; width: 160px; height: 60px; }
+
+    .signal {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: red;
+    }
+    #signal-north { top: 160px; left: 191px; }
+    #signal-south { bottom: 160px; left: 191px; }
+    #signal-east  { right: 160px; top: 191px; }
+    #signal-west  { left: 160px; top: 191px; }
+
+    .car {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #2196f3;
+      border-radius: 4px;
+    }
+
+    #status { margin-top: 10px; }
+    button { padding: 10px 20px; font-size: 16px; }
+  </style>
+</head>
+<body>
+<h2>🚦 Smart Traffic Signal Simulator (Realistic View)</h2>
+<p><b>Directions:</b> North ↑ | South ↓ | East → | West ←</p>
+<button onclick="startSimulation()">Start Simulation</button>
+
+<div id="junction">
+  <div class="road" id="north"></div>
+  <div class="road" id="south"></div>
+  <div class="road" id="east"></div>
+  <div class="road" id="west"></div>
+
+  <div class="signal" id="signal-north"></div>
+  <div class="signal" id="signal-south"></div>
+  <div class="signal" id="signal-east"></div>
+  <div class="signal" id="signal-west"></div>
+</div>
+
+<div id="status"></div>
+<div id="timer" style="font-size:18px;font-weight:bold;margin-top:6px;"></div>
+<div id="directionInfo" style="font-size:16px;margin-top:4px;"></div>
+
+<script>
+const roads = { north: [], south: [], east: [], west: [] };
+let running = false;
+let countdown = 0;
+let currentGreen = null;
+
+function createCar(road, index) {
+  const car = document.createElement('div');
+  car.className = 'car';
+
+  if (road === 'north') car.style.top = `${140 - index * 20}px`, car.style.left = '190px';
+  if (road === 'south') car.style.top = `${260 + index * 20}px`, car.style.left = '190px';
+  if (road === 'east')  car.style.left = `${260 + index * 20}px`, car.style.top = '190px';
+  if (road === 'west')  car.style.left = `${140 - index * 20}px`, car.style.top = '190px';
+
+  document.getElementById('junction').appendChild(car);
+  return car;
+}
+
+function generateVehicles() {
+  for (let road in roads) {
+    if (Math.random() < 0.5) {
+      const car = createCar(road, roads[road].length);
+      roads[road].push(car);
+    }
+  }
+}
+
+function selectGreenRoad() {
+  return Object.keys(roads).reduce((a, b) => roads[a].length > roads[b].length ? a : b);
+}
+
+function setSignal(green) {
+  document.querySelectorAll('.signal').forEach(s => s.style.background = 'red');
+  document.getElementById('signal-' + green).style.background = 'green';
+  currentGreen = green;
+}
+
+function moveCars(road) {
+  if (roads[road].length === 0) return;
+  const car = roads[road].shift();
+  car.remove();
+}
+
+function updateStatus(green) {
+  status.innerHTML = `
+    <b>Current Green Direction:</b> ${green.toUpperCase()}<br>
+    Vehicles → North:${roads.north.length} | South:${roads.south.length} | East:${roads.east.length} | West:${roads.west.length}
+  `;
+
+  const arrows = { north: '↑ North', south: '↓ South', east: '→ East', west: '← West' };
+  document.getElementById('directionInfo').innerHTML = `🟢 Green Signal: <b>${arrows[green]}</b>`;
+} {
+  status.innerHTML = `Green: <b>${green.toUpperCase()}</b><br>
+    N:${roads.north.length} | S:${roads.south.length} | E:${roads.east.length} | W:${roads.west.length}`;
+}
+
+function startSimulation() {
+  if (running) return;
+  running = true;
+
+  // main cycle every 5 seconds
+  setInterval(() => {
+    generateVehicles();
+    const green = selectGreenRoad();
+    setSignal(green);
+
+    // dynamic green time based on density
+    countdown = Math.min(10, roads[green].length + 2);
+    updateStatus(green);
+  }, 5000);
+
+  // countdown + vehicle movement every second
+  setInterval(() => {
+    if (countdown > 0 && currentGreen) {
+      document.getElementById('timer').innerHTML = `⏱ Green Time Left: ${countdown} sec`;
+      moveCars(currentGreen);
+      countdown--;
+    }
+  }, 1000);
+}, 2000);
+}
+</script>
+</body>
+</html>
